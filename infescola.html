@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plataforma de Engajamento Escolar Gamificada</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React and ReactDOM -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <!-- Babel Standalone for live transpiling -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Custom Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  
+  <style>
+    body {
+      background: linear-gradient(135deg, #fef3c7 0%, #dbeafe 50%, #fce7f3 100%);
+      background-attachment: fixed;
+      font-family: 'Inter', sans-serif;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.05);
+    }
+    .glass-card-hover:hover {
+      background: rgba(255, 255, 255, 0.7);
+      border-color: rgba(255, 255, 255, 0.5);
+      box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.08);
+    }
+    .glass-header {
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+    }
+    .glass-input {
+      background: rgba(255, 255, 255, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      color: #1e293b;
+    }
+    .glass-input:focus {
+      background: rgba(255, 255, 255, 0.85);
+      border-color: #6366f1;
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+    }
+    .heading-font {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+    .mono-font {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.2);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.4);
+    }
+  </style>
+</head>
+<body class="antialiased text-slate-800">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // --- CUSTOM VECTOR ICONS (Lucide Alternative) ---
+    const Icon = ({ name, size = 16, className = "" }) => {
+      const icons = {
+        GraduationCap: <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z M6 18.8V15 M10 20.8v-4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v4 M21.5 12v6c0 1.1-.9 2-2 2h-1c-1.1 0-2-.9-2-2v-6" />,
+        Users: <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75" />,
+        Award: <path d="M12 15a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M8.21 13.89L7 23l5-3 5 3-1.21-9.12 M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />,
+        BookOpen: <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />,
+        MessageSquare: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
+        BarChart2: <path d="M18 20V10 M12 20V4 M6 20V14" />,
+        Sparkles: <path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m11.314 11.314l.707.707M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z" />,
+        Heart: <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />,
+        Smile: <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z M8 14s1.5 2 4 2 4-2 4-2 M9 9h.01 M15 9h.01" />,
+        ShieldCheck: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M9 11l2 2 4-4" />,
+        Megaphone: <path d="M18 8a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V8z M18 8l4-2v12l-4-2 M22 12h-4 M6 8v8" />,
+        CheckCircle2: <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z M9 11l2 2 4-4" />,
+        Flame: <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />,
+        Settings: <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.1a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />,
+        RotateCcw: <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5" />,
+        Activity: <path d="M22 12h-4l-3 9L9 3l-3 9H2" />,
+        ArrowRight: <path d="M5 12h14 M12 5l7 7-7 7" />,
+        Eye: <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />,
+        Trash: <path d="M3 6h18 M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2 M10 11v6 M14 11v6" />,
+        Plus: <path d="M12 5v14 M5 12h14" />,
+        ThumbsUp: <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3" />,
+        Send: <path d="M22 2L11 13 M22 2l-7 20-4-9-9-4Z" />,
+        UserCheck: <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M16 11l2 2 4-4" />,
+        Check: <path d="M20 6L9 17l-5-5" />,
+        AlertCircle: <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z M12 8v4 M12 16h.01" />
+      };
+
+      const path = icons[name] || <circle cx="12" cy="12" r="10" />;
+      return (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          width={size}
+          height={size}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+        >
+          {path}
+        </svg>
+      );
+    };
+
+    // --- MONSTER AVATAR RENDERER ---
+    const MonsterAvatar = ({ config, className = "", size = 120 }) => {
+      const { bodyType, bodyColor, eyesType, mouthType, hornsType, accessoryType } = config;
+
+      const renderHorns = () => {
+        switch (hornsType) {
+          case 0:
+            return (
+              <g id="horns-0" fill="#E2E8F0" stroke="#475569" strokeWidth="3">
+                <path d="M30 40 C20 20 15 30 10 35 C15 45 25 45 32 42 Z" />
+                <path d="M70 40 C80 20 85 30 90 35 C85 45 75 45 68 42 Z" />
+              </g>
+            );
+          case 1:
+            return (
+              <g id="horns-1">
+                <polygon points="50,10 44,38 56,38" fill="#FCD34D" stroke="#D97706" strokeWidth="2" />
+                <path d="M46 25 L54 27" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" />
+                <path d="M45 18 L55 20" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" />
+              </g>
+            );
+          case 2:
+            return (
+              <g id="horns-2" stroke="#475569" strokeWidth="3" fill="none">
+                <line x1="35" y1="35" x2="25" y2="18" />
+                <line x1="65" y1="35" x2="75" y2="18" />
+                <circle cx="25" cy="15" r="7" fill="#EF4444" stroke="#475569" strokeWidth="2" />
+                <circle cx="75" cy="15" r="7" fill="#10B981" stroke="#475569" strokeWidth="2" />
+              </g>
+            );
+          default:
+            return null;
+        }
+      };
+
+      const renderBody = () => {
+        switch (bodyType) {
+          case 0:
+            return <rect id="body-0" x="20" y="35" width="60" height="55" rx="28" fill={bodyColor} stroke="#1E293B" strokeWidth="4" />;
+          case 1:
+            return <rect id="body-1" x="22" y="38" width="56" height="52" rx="12" fill={bodyColor} stroke="#1E293B" strokeWidth="4" />;
+          case 2:
+            return <path id="body-2" d="M50 30 C75 30 82 55 80 75 C78 90 65 92 50 92 C35 92 22 90 20 75 C18 55 25 30 50 30 Z" fill={bodyColor} stroke="#1E293B" strokeWidth="4" />;
+          default:
+            return null;
+        }
+      };
+
+      const renderEyes = () => {
+        switch (eyesType) {
+          case 0:
+            return (
+              <g id="eyes-0">
+                <circle cx="40" cy="55" r="10" fill="#FFFFFF" stroke="#1E293B" strokeWidth="3" />
+                <circle cx="42" cy="55" r="5" fill="#1E293B" />
+                <circle cx="44" cy="53" r="2" fill="#FFFFFF" />
+                <circle cx="60" cy="55" r="10" fill="#FFFFFF" stroke="#1E293B" strokeWidth="3" />
+                <circle cx="58" cy="55" r="5" fill="#1E293B" />
+                <circle cx="60" cy="53" r="2" fill="#FFFFFF" />
+              </g>
+            );
+          case 1:
+            return (
+              <g id="eyes-1">
+                <circle cx="50" cy="53" r="15" fill="#FFFFFF" stroke="#1E293B" strokeWidth="3" />
+                <circle cx="50" cy="53" r="7" fill="#3B82F6" />
+                <circle cx="50" cy="53" r="3" fill="#1E293B" />
+                <circle cx="52" cy="51" r="2" fill="#FFFFFF" />
+              </g>
+            );
+          case 2:
+            return (
+              <g id="eyes-2">
+                <circle cx="50" cy="46" r="8" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <circle cx="50" cy="46" r="4" fill="#10B981" />
+                <circle cx="36" cy="56" r="7" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <circle cx="37" cy="56" r="3" fill="#10B981" />
+                <circle cx="64" cy="56" r="7" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" />
+                <circle cx="63" cy="56" r="3" fill="#10B981" />
+              </g>
+            );
+          case 3:
+            return (
+              <g id="eyes-3" stroke="#1E293B" strokeWidth="3.5" strokeLinecap="round" fill="none">
+                <path d="M34 56 L40 50 L46 56" />
+                <path d="M54 56 L60 50 L66 56" />
+              </g>
+            );
+          default:
+            return null;
+        }
+      };
+
+      const renderMouth = () => {
+        switch (mouthType) {
+          case 0:
+            return (
+              <g id="mouth-0">
+                <path d="M40 68 Q50 82 60 68 Z" fill="#EF4444" stroke="#1E293B" strokeWidth="3" />
+                <rect x="47" y="68" width="6" height="5" fill="#FFFFFF" stroke="#1E293B" strokeWidth="1.5" />
+              </g>
+            );
+          case 1:
+            return <path id="mouth-1" d="M42 70 Q46 73 50 70 Q54 73 58 70" fill="none" stroke="#1E293B" strokeWidth="3.5" strokeLinecap="round" />;
+          case 2:
+            return (
+              <g id="mouth-2">
+                <line x1="40" y1="70" x2="60" y2="70" stroke="#1E293B" strokeWidth="3" strokeLinecap="round" />
+                <path d="M45 70 C45 80 55 80 55 70 Z" fill="#F43F5E" stroke="#1E293B" strokeWidth="2.5" />
+                <line x1="50" y1="70" x2="50" y2="76" stroke="#BE123C" strokeWidth="1.5" />
+              </g>
+            );
+          case 3:
+            return <circle id="mouth-3" cx="50" cy="71" r="6" fill="#7F1D1D" stroke="#1E293B" strokeWidth="3" />;
+          default:
+            return null;
+        }
+      };
+
+      const renderAccessory = () => {
+        switch (accessoryType) {
+          case 1:
+            return (
+              <g id="acc-1" stroke="#334155" strokeWidth="3" fill="none">
+                <rect x="30" y="47" width="18" height="15" rx="4" stroke="#1E293B" strokeWidth="3.5" />
+                <rect x="52" y="47" width="18" height="15" rx="4" stroke="#1E293B" strokeWidth="3.5" />
+                <line x1="48" y1="52" x2="52" y2="52" stroke="#1E293B" strokeWidth="3.5" />
+                <line x1="30" y1="52" x2="22" y2="50" stroke="#1E293B" />
+                <line x1="70" y1="52" x2="78" y2="50" stroke="#1E293B" />
+              </g>
+            );
+          case 2:
+            return (
+              <g id="acc-2">
+                <polygon points="50,5 34,35 66,35" fill="#3B82F6" stroke="#1E293B" strokeWidth="2.5" />
+                <circle cx="50" cy="20" r="2.5" fill="#FCD34D" />
+                <circle cx="50" cy="4" r="5" fill="#EF4444" />
+                <circle cx="42" cy="28" r="2.5" fill="#10B981" />
+                <circle cx="58" cy="28" r="2.5" fill="#EC4899" />
+              </g>
+            );
+          case 3:
+            return (
+              <g id="acc-3">
+                <path d="M32 38 L25 18 L38 28 L50 14 L62 28 L75 18 L68 38 Z" fill="#FBBF24" stroke="#1E293B" strokeWidth="2.5" strokeLinejoin="round" />
+                <circle cx="25" cy="18" r="2" fill="#EF4444" />
+                <circle cx="50" cy="14" r="2" fill="#3B82F6" />
+                <circle cx="75" cy="18" r="2" fill="#10B981" />
+                <circle cx="50" cy="30" r="3" fill="#EC4899" stroke="#1E293B" strokeWidth="1" />
+              </g>
+            );
+          default:
+            return null;
+        }
+      };
+
+      return (
+        <svg viewBox="0 0 100 100" width={size} height={size} className={`select-none drop-shadow-md ${className}`} style={{ overflow: "visible" }}>
+          <g>
+            {renderHorns()}
+            {renderBody()}
+            {renderEyes()}
+            {renderMouth()}
+            {renderAccessory()}
+          </g>
+        </svg>
+      );
+    };
+
+    // --- MOCK DATA ---
+    const INITIAL_CATEGORIES = [
+      { id: 'p_part', name: 'Participação Ativa', points: 10, icon: 'Sparkles', type: 'positive' },
+      { id: 'p_team', name: 'Trabalho em Equipe', points: 15, icon: 'Users', type: 'positive' },
+      { id: 'p_help', name: 'Ajudou um Colega', points: 20, icon: 'Heart', type: 'positive' },
+      { id: 'p_focus', name: 'Foco e Concentração', points: 10, icon: 'Brain', type: 'positive' },
+      { id: 'p_creative', name: 'Super Criativo', points: 15, icon: 'Lightbulb', type: 'positive' },
+      { id: 'p_hw', name: 'Lição Superada', points: 10, icon: 'BookOpen', type: 'positive' },
+      { id: 'n_focus', name: 'Falta de Foco', points: -5, icon: 'AlertTriangle', type: 'needs_improvement' },
+      { id: 'n_material', name: 'Sem Material', points: -5, icon: 'FolderX', type: 'needs_improvement' },
+      { id: 'n_talk', name: 'Conversa Paralela', points: -5, icon: 'MessageCircleOff', type: 'needs_improvement' },
+    ];
+
+    const INITIAL_STUDENTS = [
+      {
+        id: 's_1',
+        name: 'Ana Clara',
+        points: 135,
+        parentName: 'Mariana Clara',
+        parentEmail: 'mariana@email.com',
+        avatarConfig: { bodyType: 0, bodyColor: '#EC4899', eyesType: 1, mouthType: 0, hornsType: 1, accessoryType: 3 },
+        pointsHistory: [
+          { id: 'ph_1', category: 'Participação Ativa', points: 10, timestamp: '2026-06-29T10:30:00Z', note: 'Excelente leitura em voz alta', rewardedBy: 'Profª. Fernanda' },
+          { id: 'ph_2', category: 'Trabalho em Equipe', points: 15, timestamp: '2026-06-28T14:15:00Z', note: 'Ajudou no projeto de Ciências', rewardedBy: 'Profª. Fernanda' },
+          { id: 'ph_3', category: 'Ajudou um Colega', points: 20, timestamp: '2026-06-27T09:00:00Z', note: 'Emprestou material e explicou matemática', rewardedBy: 'Profª. Fernanda' },
+        ]
+      },
+      {
+        id: 's_2',
+        name: 'Lucas Silva',
+        points: 90,
+        parentName: 'Rodrigo Silva',
+        parentEmail: 'rodrigo@email.com',
+        avatarConfig: { bodyType: 1, bodyColor: '#3B82F6', eyesType: 2, mouthType: 1, hornsType: 0, accessoryType: 1 },
+        pointsHistory: [
+          { id: 'ph_4', category: 'Foco e Concentração', points: 10, timestamp: '2026-06-29T11:00:00Z', note: 'Muito concentrado na atividade', rewardedBy: 'Profª. Fernanda' },
+          { id: 'ph_5', category: 'Lição Superada', points: 10, timestamp: '2026-06-28T08:30:00Z', note: 'Entregou a lição caprichada', rewardedBy: 'Profª. Fernanda' },
+          { id: 'ph_6', category: 'Falta de Foco', points: -5, timestamp: '2026-06-27T10:15:00Z', note: 'Distraído com brinquedos na aula', rewardedBy: 'Profª. Fernanda' },
+        ]
+      },
+      {
+        id: 's_3',
+        name: 'Beatriz Oliveira',
+        points: 155,
+        parentName: 'Carla Oliveira',
+        parentEmail: 'carla@email.com',
+        avatarConfig: { bodyType: 2, bodyColor: '#10B981', eyesType: 0, mouthType: 2, hornsType: 2, accessoryType: 2 },
+        pointsHistory: [
+          { id: 'ph_7', category: 'Super Criativo', points: 15, timestamp: '2026-06-29T15:20:00Z', note: 'Desenho incrível da horta escolar', rewardedBy: 'Profª. Fernanda' },
+          { id: 'ph_8', category: 'Ajudou um Colega', points: 20, timestamp: '2026-06-28T10:00:00Z', note: 'Apoio na organização da biblioteca', rewardedBy: 'Profª. Fernanda' },
+        ]
+      },
+      {
+        id: 's_4',
+        name: 'Mateus Santos',
+        points: 75,
+        parentName: 'Juliana Santos',
+        parentEmail: 'juliana@email.com',
+        avatarConfig: { bodyType: 0, bodyColor: '#F59E0B', eyesType: 3, mouthType: 3, hornsType: 1, accessoryType: 0 },
+        pointsHistory: [
+          { id: 'ph_9', category: 'Trabalho em Equipe', points: 15, timestamp: '2026-06-29T09:40:00Z', note: 'Dividiu bem as tarefas do grupo', rewardedBy: 'Profª. Fernanda' },
+          { id: 'ph_10', category: 'Conversa Paralela', points: -5, timestamp: '2026-06-28T14:00:00Z', note: 'Conversando muito durante explicação', rewardedBy: 'Profª. Fernanda' },
+        ]
+      },
+      {
+        id: 's_5',
+        name: 'Sofia Lima',
+        points: 120,
+        parentName: 'André Lima',
+        parentEmail: 'andre@email.com',
+        avatarConfig: { bodyType: 2, bodyColor: '#8B5CF6', eyesType: 1, mouthType: 1, hornsType: 0, accessoryType: 3 },
+        pointsHistory: [
+          { id: 'ph_11', category: 'Participação Ativa', points: 10, timestamp: '2026-06-29T14:30:00Z', note: 'Fez perguntas excelentes na aula', rewardedBy: 'Profª. Fernanda' },
+          { id: 'ph_12', category: 'Lição Superada', points: 10, timestamp: '2026-06-28T08:30:00Z', note: 'Excelente caligrafia', rewardedBy: 'Profª. Fernanda' },
+        ]
+      }
+    ];
+
+    const INITIAL_MISSIONS = [
+      {
+        id: 'm_1',
+        title: 'Desbravador da Leitura',
+        description: 'Ler um livro de literatura infantil em casa e fazer um breve desenho ou resumo.',
+        pointsReward: 30,
+        category: 'home',
+        targetAudience: 'individual',
+        status: 'active',
+        studentStatus: { 's_1': 'completed', 's_2': 'active', 's_3': 'pending', 's_4': 'active', 's_5': 'active' }
+      },
+      {
+        id: 'm_2',
+        title: 'Super Cientista Reutilizável',
+        description: 'Criar um brinquedo ou objeto útil usando materiais recicláveis para apresentar na sexta-feira.',
+        pointsReward: 40,
+        category: 'creative',
+        targetAudience: 'individual',
+        status: 'active',
+        studentStatus: { 's_1': 'active', 's_2': 'pending', 's_3': 'completed', 's_4': 'active', 's_5': 'active' }
+      },
+      {
+        id: 'm_3',
+        title: 'Missão Coletiva: Sala Organizada',
+        description: 'Manter todas as mesas e o chão limpos ao final de todas as aulas por 1 semana inteira!',
+        pointsReward: 50,
+        category: 'behavior',
+        targetAudience: 'class',
+        status: 'active'
+      }
+    ];
+
+    const INITIAL_FEED = [
+      {
+        id: 'f_1',
+        author: 'Profª. Fernanda Rosário',
+        authorRole: 'teacher',
+        content: 'Que dia incrível tivemos hoje! Fizemos experimentos práticos de ciências sobre fotossíntese. Os pequenos ficaram fascinados vendo as folhas produzindo bolhas de oxigênio! Parabéns a toda a turma pelo excelente comportamento no laboratório. 🌿🔬✨',
+        imageUrl: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&q=80&w=1000',
+        likes: 8,
+        likedBy: ['parent'],
+        comments: [
+          { id: 'fc_1', author: 'Mariana Clara (Mãe da Ana)', role: 'parent', text: 'A Ana chegou em casa super empolgada falando do oxigênio! Que aula fantástica, professora!', timestamp: '2026-06-29T18:00:00Z' }
+        ],
+        timestamp: '2026-06-29T16:00:00Z'
+      }
+    ];
+
+    const INITIAL_MESSAGES = [
+      { id: 'msg_1', senderId: 'teacher', senderName: 'Profª. Fernanda', recipientEmail: 'mariana@email.com', studentId: 's_1', text: 'Olá Mariana, gostaria de destacar que a Ana Clara foi extremamente cooperativa hoje. Ela ajudou o Mateus que estava com dificuldades na lição de matemática.', timestamp: '2026-06-29T17:30:00Z' },
+      { id: 'msg_2', senderId: 'parent', senderName: 'Mariana Clara', recipientEmail: 'mariana@email.com', studentId: 's_1', text: 'Que orgulho ouvir isso, professora! Obrigado pelo retorno e carinho de sempre.', timestamp: '2026-06-29T17:45:00Z' }
+    ];
+
+    // --- CHARTS IMPLEMENTATIONS ---
+    const CollectiveProgressChart = ({ students }) => {
+      const maxPoints = Math.max(...students.map(s => s.points), 10);
+      const height = 220;
+      const width = 480;
+      const padding = { top: 20, right: 20, bottom: 40, left: 40 };
+
+      const chartWidth = width - padding.left - padding.right;
+      const chartHeight = height - padding.top - padding.bottom;
+
+      return (
+        <div className="w-full overflow-x-auto">
+          <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto min-w-[320px]">
+            {[0, 0.5, 1].map((ratio, idx) => {
+              const y = padding.top + chartHeight * (1 - ratio);
+              const label = Math.round(maxPoints * ratio);
+              return (
+                <g key={idx}>
+                  <line x1={padding.left} y1={y} x2={width - padding.right} y2={y} stroke="#cbd5e1" strokeDasharray="3 3" />
+                  <text x={padding.left - 8} y={y + 4} textAnchor="end" className="text-[10px] font-bold fill-slate-500">{label}</text>
+                </g>
+              );
+            })}
+
+            {students.map((s, idx) => {
+              const barWidth = chartWidth / students.length - 16;
+              const x = padding.left + idx * (chartWidth / students.length) + 8;
+              const barHeight = (s.points / maxPoints) * chartHeight;
+              const y = padding.top + chartHeight - barHeight;
+
+              return (
+                <g key={s.id} className="group cursor-pointer">
+                  <rect x={x} y={y} width={barWidth} height={Math.max(barHeight, 4)} rx="4" fill="#6366f1" className="hover:fill-indigo-600 transition-colors" />
+                  <text x={x + barWidth / 2} y={y - 6} textAnchor="middle" className="text-[10px] font-black fill-slate-700">{s.points}</text>
+                  <text x={x + barWidth / 2} y={height - padding.bottom + 16} textAnchor="middle" className="text-[10px] font-bold fill-slate-500">{s.name.split(" ")[0]}</text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      );
+    };
+
+    const PointsFluctuationChart = ({ student }) => {
+      const history = [...student.pointsHistory].reverse();
+      if (history.length === 0) {
+        return <p className="text-center text-slate-500 text-xs py-8">Nenhum dado histórico para gerar o gráfico.</p>;
+      }
+
+      const height = 180;
+      const width = 450;
+      const padding = { top: 20, right: 20, bottom: 30, left: 45 };
+      const chartWidth = width - padding.left - padding.right;
+      const chartHeight = height - padding.top - padding.bottom;
+
+      let currentVal = student.points - history.reduce((sum, item) => sum + item.points, 0);
+      if (currentVal < 0) currentVal = 0;
+      const values = [currentVal];
+      history.forEach(item => {
+        currentVal = Math.max(0, currentVal + item.points);
+        values.push(currentVal);
+      });
+
+      const maxVal = Math.max(...values, 20);
+      const minVal = Math.min(...values, 0);
+      const valRange = maxVal - minVal || 10;
+
+      const points = values.map((val, idx) => {
+        const x = padding.left + (idx / (values.length - 1)) * chartWidth;
+        const y = padding.top + chartHeight - ((val - minVal) / valRange) * chartHeight;
+        return { x, y, val };
+      });
+
+      const linePath = points.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
+
+      return (
+        <div className="w-full overflow-x-auto">
+          <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto min-w-[320px]">
+            {[0, 0.5, 1].map((ratio, idx) => {
+              const y = padding.top + chartHeight * (1 - ratio);
+              const val = Math.round(minVal + valRange * ratio);
+              return (
+                <g key={idx}>
+                  <line x1={padding.left} y1={y} x2={width - padding.right} y2={y} stroke="#e2e8f0" strokeDasharray="3 3" />
+                  <text x={padding.left - 8} y={y + 4} textAnchor="end" className="text-[9px] font-bold fill-slate-500">{val} pts</text>
+                </g>
+              );
+            })}
+
+            <path d={linePath} fill="none" stroke="#FB7185" strokeWidth="3" strokeLinecap="round" />
+            {points.map((p, idx) => (
+              <g key={idx} className="group">
+                <circle cx={p.x} cy={p.y} r="5" fill="#FB7185" stroke="#fff" strokeWidth="2" />
+                <text x={p.x} y={p.y - 10} textAnchor="middle" className="text-[9px] font-extrabold fill-slate-700 opacity-0 group-hover:opacity-100 transition-opacity bg-white px-1 rounded">{p.val}</text>
+              </g>
+            ))}
+          </svg>
+        </div>
+      );
+    };
+
+    const CategoryPieChart = ({ students }) => {
+      const counts = {};
+      students.forEach(s => {
+        s.pointsHistory.forEach(h => {
+          counts[h.category] = (counts[h.category] || 0) + 1;
+        });
+      });
+
+      const data = Object.keys(counts).map(cat => ({ name: cat, value: counts[cat] }));
+      if (data.length === 0) return <p className="text-center text-slate-500 text-xs py-8">Nenhum evento registrado ainda.</p>;
+
+      const total = data.reduce((sum, d) => sum + d.value, 0);
+      const COLORS = ['#6366F1', '#10B981', '#F59E0B', '#EF4444', '#EC4899', '#8B5CF6', '#3B82F6'];
+
+      return (
+        <div className="w-full space-y-2">
+          {data.map((item, idx) => {
+            const pct = Math.round((item.value / total) * 100);
+            const color = COLORS[idx % COLORS.length];
+            return (
+              <div key={idx} className="space-y-1">
+                <div className="flex justify-between items-center text-[10px] font-bold text-slate-700">
+                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: color }} />{item.name}</span>
+                  <span>{item.value}x ({pct}%)</span>
+                </div>
+                <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200/40">
+                  <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: color }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      );
+    };
+
+    const RatioChart = ({ students }) => {
+      let positive = 0, negative = 0;
+      students.forEach(s => {
+        s.pointsHistory.forEach(h => {
+          if (h.points > 0) positive += 1;
+          else if (h.points < 0) negative += 1;
+        });
+      });
+
+      const total = positive + negative;
+      if (total === 0) return <p className="text-center text-slate-500 text-xs py-8">Nenhum feedback registrado.</p>;
+
+      const posPct = Math.round((positive / total) * 100);
+      const negPct = 100 - posPct;
+
+      return (
+        <div className="space-y-3">
+          <div className="flex justify-between text-[11px] font-bold">
+            <span className="text-emerald-600">💚 Positivo: {positive}x ({posPct}%)</span>
+            <span className="text-rose-500">⚠️ Oportunidades: {negative}x ({negPct}%)</span>
+          </div>
+          <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex border border-slate-200/30">
+            <div className="bg-emerald-500 h-full" style={{ width: `${posPct}%` }} />
+            <div className="bg-rose-500 h-full" style={{ width: `${negPct}%` }} />
+          </div>
+        </div>
+      );
+    };
+
+    // --- SUB-COMPONENTS ---
+    const AvatarCreator = ({ initialConfig, studentName, onSave, onCancel }) => {
+      const [config, setConfig] = useState(initialConfig);
+      const [activeTab, setActiveTab] = useState('cor');
+
+      const tabs = [
+        { id: 'cor', label: '🎨 Cor' },
+        { id: 'corpo', label: '🟢 Corpo' },
+        { id: 'olhos', label: '👁️ Olhos' },
+        { id: 'boca', label: '👄 Boca' },
+        { id: 'chifres', label: '😈 Adornos' },
+        { id: 'acessorio', label: '👓 Acessório' },
+      ];
+
+      const colors = ['#EC4899', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#EF4444', '#14B8A6'];
+
+      const bodyOptions = [
+        { id: 0, label: 'Redondo', desc: 'Fofinho e macio' },
+        { id: 1, label: 'Quadrado', desc: 'Gelatina cúbica' },
+        { id: 2, label: 'Gota', desc: 'Estilo gotinha alegre' },
+      ];
+
+      const eyesOptions = [
+        { id: 0, label: 'Dois Olhos', desc: 'Visão binocular padrão' },
+        { id: 1, label: 'Ciclope', desc: 'Olho gigante no centro' },
+        { id: 2, label: 'Três Olhos', desc: 'Super antenado e curioso' },
+        { id: 3, label: 'Estrela', desc: 'Sorridente e radiante' },
+      ];
+
+      const mouthOptions = [
+        { id: 0, label: 'Sorridente', desc: 'Grande sorriso feliz' },
+        { id: 1, label: 'Gatinho', desc: 'Curva fofa e sutil' },
+        { id: 2, label: 'Língua Fora', desc: 'Brincalhão e extrovertido' },
+        { id: 3, label: 'Surpreso', desc: 'Boquinha redonda de "O"' },
+      ];
+
+      const hornsOptions = [
+        { id: 0, label: 'Chifrinhos', desc: 'Pequenos e cinzas' },
+        { id: 1, label: 'Unicórnio', desc: 'Chifre mágico e dourado' },
+        { id: 2, label: 'Antenas', desc: 'Com terminações coloridas' },
+      ];
+
+      const accessoryOptions = [
+        { id: 0, label: 'Nenhum', desc: 'Estilo limpo natural' },
+        { id: 1, label: 'Óculos', desc: 'Inteligente e cult' },
+        { id: 2, label: 'Chapéu Festa', desc: 'Sempre comemorando' },
+        { id: 3, label: 'Coroa', desc: 'Realeza dos monstrinhos' },
+      ];
+
+      const updateConfig = (key, value) => {
+        setConfig(prev => ({ ...prev, [key]: value }));
+      };
+
+      const handleRandomize = () => {
+        setConfig({
+          bodyType: Math.floor(Math.random() * 3),
+          bodyColor: colors[Math.floor(Math.random() * colors.length)],
+          eyesType: Math.floor(Math.random() * 4),
+          mouthType: Math.floor(Math.random() * 4),
+          hornsType: Math.floor(Math.random() * 3),
+          accessoryType: Math.floor(Math.random() * 4),
+        });
+      };
+
+      return (
+        <div className="glass-card rounded-3xl border border-white/30 p-6 shadow-xl max-w-3xl mx-auto">
+          <div className="text-center mb-6">
+            <h2 className="text-2xl font-bold text-slate-800 heading-font">🎨 Customize Seu Avatar Escolar!</h2>
+            <p className="text-slate-500 text-xs mt-1">Crie o visual ideal de <span className="font-bold text-indigo-600">{studentName}</span></p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+            <div className="md:col-span-5 flex flex-col items-center justify-center bg-white/30 rounded-2xl p-6 border-2 border-dashed border-white/30 min-h-[220px]">
+              <MonsterAvatar config={config} size={130} />
+              <div className="flex gap-2 mt-4">
+                <button onClick={handleRandomize} className="px-3 py-1.5 bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-[10px] rounded-lg transition shadow">🎲 Aleatório</button>
+                <button onClick={() => setConfig(initialConfig)} className="p-2 bg-white/40 hover:bg-white/60 text-slate-700 rounded-lg transition border border-white/20"><Icon name="RotateCcw" size={12} /></button>
+              </div>
+            </div>
+
+            <div className="md:col-span-7 flex flex-col justify-between">
+              <div>
+                <div className="flex flex-wrap gap-1 mb-4 border-b border-white/25 pb-2">
+                  {tabs.map(tab => (
+                    <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition ${activeTab === tab.id ? 'bg-amber-400 text-slate-800 shadow-sm' : 'bg-white/30 text-slate-600 hover:bg-white/50'}`}>{tab.label}</button>
+                  ))}
+                </div>
+
+                <div className="max-h-48 overflow-y-auto pr-1">
+                  {activeTab === 'cor' && (
+                    <div className="grid grid-cols-4 gap-2">
+                      {colors.map(color => (
+                        <button key={color} onClick={() => updateConfig('bodyColor', color)} className={`h-10 rounded-xl border-2 transition ${config.bodyColor === color ? 'border-slate-800 scale-105' : 'border-transparent'}`} style={{ backgroundColor: color }} />
+                      ))}
+                    </div>
+                  )}
+
+                  {activeTab === 'corpo' && (
+                    <div className="grid grid-cols-1 gap-2">
+                      {bodyOptions.map(opt => (
+                        <button key={opt.id} onClick={() => updateConfig('bodyType', opt.id)} className={`p-2 rounded-xl border text-left text-xs transition ${config.bodyType === opt.id ? 'border-indigo-500 bg-indigo-50/50' : 'border-white/20 hover:bg-white/35'}`}>
+                          <p className="font-bold">{opt.label}</p>
+                          <p className="text-[9px] text-slate-500">{opt.desc}</p>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {activeTab === 'olhos' && (
+                    <div className="grid grid-cols-1 gap-2">
+                      {eyesOptions.map(opt => (
+                        <button key={opt.id} onClick={() => updateConfig('eyesType', opt.id)} className={`p-2 rounded-xl border text-left text-xs transition ${config.eyesType === opt.id ? 'border-indigo-500 bg-indigo-50/50' : 'border-white/20 hover:bg-white/35'}`}>
+                          <p className="font-bold">{opt.label}</p>
+                          <p className="text-[9px] text-slate-500">{opt.desc}</p>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {activeTab === 'boca' && (
+                    <div className="grid grid-cols-1 gap-2">
+                      {mouthOptions.map(opt => (
+                        <button key={opt.id} onClick={() => updateConfig('mouthType', opt.id)} className={`p-2 rounded-xl border text-left text-xs transition ${config.mouthType === opt.id ? 'border-indigo-500 bg-indigo-50/50' : 'border-white/20 hover:bg-white/35'}`}>
+                          <p className="font-bold">{opt.label}</p>
+                          <p className="text-[9px] text-slate-500">{opt.desc}</p>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {activeTab === 'chifres' && (
+                    <div className="grid grid-cols-1 gap-2">
+                      {hornsOptions.map(opt => (
+                        <button key={opt.id} onClick={() => updateConfig('hornsType', opt.id)} className={`p-2 rounded-xl border text-left text-xs transition ${config.hornsType === opt.id ? 'border-indigo-500 bg-indigo-50/50' : 'border-white/20 hover:bg-white/35'}`}>
+                          <p className="font-bold">{opt.label}</p>
+                          <p className="text-[9px] text-slate-500">{opt.desc}</p>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {activeTab === 'acessorio' && (
+                    <div className="grid grid-cols-1 gap-2">
+                      {accessoryOptions.map(opt => (
+                        <button key={opt.id} onClick={() => updateConfig('accessoryType', opt.id)} className={`p-2 rounded-xl border text-left text-xs transition ${config.accessoryType === opt.id ? 'border-indigo-500 bg-indigo-50/50' : 'border-white/20 hover:bg-white/35'}`}>
+                          <p className="font-bold">{opt.label}</p>
+                          <p className="text-[9px] text-slate-500">{opt.desc}</p>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-4 pt-3 border-t border-white/20 flex justify-end gap-2">
+                <button onClick={onCancel} className="px-4 py-2 bg-white/50 text-slate-600 hover:text-slate-800 text-xs font-bold rounded-xl transition">Cancelar</button>
+                <button onClick={() => onSave(config)} className="px-5 py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-xl transition shadow">Salvar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // --- COMMUNITY FEED VIEW ---
+    const CommunityFeed = ({ currentRole, feed, onAddPost, onLikePost, onAddComment }) => {
+      const [showNewPostForm, setShowNewPostForm] = useState(false);
+      const [newPostContent, setNewPostContent] = useState('');
+      const [newPostImage, setNewPostImage] = useState('');
+      const [commentInputs, setCommentInputs] = useState({});
+
+      const attachments = [
+        { url: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&q=80&w=600', label: 'Ciências' },
+        { url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&q=80&w=600', label: 'Laboratório' }
+      ];
+
+      const handleCreatePost = (e) => {
+        e.preventDefault();
+        if (!newPostContent.trim()) return;
+        onAddPost(newPostContent, newPostImage || undefined);
+        setNewPostContent('');
+        setNewPostImage('');
+        setShowNewPostForm(false);
+      };
+
+      const handleSendComment = (postId) => {
+        const text = commentInputs[postId];
+        if (!text || !text.trim()) return;
+        onAddComment(postId, text.trim());
+        setCommentInputs(prev => ({ ...prev, [postId]: '' }));
+      };
+
+      return (
+        <div className="space-y-6 max-w-2xl mx-auto">
+          {currentRole === 'teacher' && (
+            <div className="glass-card rounded-2xl p-5 border border-amber-300/60 shadow-sm">
+              {!showNewPostForm ? (
+                <button onClick={() => setShowNewPostForm(true)} className="w-full flex items-center justify-between p-3 rounded-xl bg-white/30 border border-white/20 text-slate-500 text-xs hover:bg-white/50 transition">
+                  <span className="flex items-center gap-2 font-bold"><Icon name="Megaphone" className="text-amber-500" /> Escreva uma mensagem de incentivo ou anuncie...</span>
+                  <span className="p-1 px-2.5 bg-amber-400 text-slate-800 font-extrabold rounded-lg text-[10px]">Novo Post</span>
+                </button>
+              ) : (
+                <form onSubmit={handleCreatePost} className="space-y-4">
+                  <div className="flex items-center justify-between border-b border-white/20 pb-2">
+                    <span className="text-xs font-bold text-slate-600 uppercase flex items-center gap-1"><Icon name="Megaphone" className="text-amber-500" /> Nova Publicação Escolar</span>
+                    <button type="button" onClick={() => setShowNewPostForm(false)} className="text-xs text-slate-500 hover:text-slate-800 font-medium">Cancelar</button>
+                  </div>
+                  <textarea value={newPostContent} onChange={e => setNewPostContent(e.target.value)} placeholder="Hoje as crianças fizeram um trabalho em equipe excelente sobre reciclagem..." rows={3} className="w-full text-xs p-3 glass-input rounded-xl" required />
+                  <div className="space-y-2">
+                    <p className="text-[10px] font-bold text-slate-500 uppercase">Sugestões de Anexos Rápidos:</p>
+                    <div className="flex gap-2">
+                      {attachments.map(att => (
+                        <button key={att.url} type="button" onClick={() => setNewPostImage(att.url)} className={`text-[10px] font-bold py-1 px-2 rounded-lg border transition ${newPostImage === att.url ? 'bg-indigo-100 border-indigo-300 text-indigo-700' : 'bg-white/40 border-white/25 text-slate-600'}`}>{att.label}</button>
+                      ))}
+                    </div>
+                  </div>
+                  <input type="text" value={newPostImage} onChange={e => setNewPostImage(e.target.value)} placeholder="Ou cole o link de qualquer imagem..." className="w-full text-xs p-2 glass-input rounded-lg" />
+                  <div className="flex justify-end pt-2">
+                    <button type="submit" className="px-5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black rounded-xl transition shadow">Publicar no Mural</button>
+                  </div>
+                </form>
+              )}
+            </div>
+          )}
+
+          <div className="space-y-6">
+            {feed.map(post => {
+              const isLiked = post.likedBy.includes(currentRole);
+              return (
+                <div key={post.id} className="glass-card rounded-2xl border border-white/30 shadow-sm overflow-hidden">
+                  <div className="p-4 flex items-start gap-3">
+                    <div className="p-2.5 bg-indigo-50 rounded-xl text-indigo-500"><Icon name="Megaphone" size={18} /></div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-bold text-slate-800 text-sm">{post.author}</h4>
+                      <p className="text-[10px] text-slate-500 flex items-center gap-1.5 mt-0.5"><span className="uppercase text-[9px] font-black px-1.5 py-0.5 bg-white/40 rounded text-slate-600">{post.authorRole === 'teacher' ? 'Professora' : 'Escola'}</span> • {new Date(post.timestamp).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
+                    </div>
+                  </div>
+
+                  <div className="px-4 pb-3">
+                    <p className="text-slate-800 text-xs leading-relaxed whitespace-pre-wrap">{post.content}</p>
+                  </div>
+
+                  {post.imageUrl && (
+                    <div className="relative aspect-video w-full overflow-hidden bg-white/20 border-y border-white/20">
+                      <img src={post.imageUrl} alt="Anexo" className="w-full h-full object-cover" />
+                    </div>
+                  )}
+
+                  <div className="px-4 py-2 bg-white/40 border-t border-white/20 flex items-center gap-4">
+                    <button onClick={() => onLikePost(post.id)} className={`flex items-center gap-1 text-xs font-bold py-1 px-2 rounded-lg transition ${isLiked ? 'text-rose-500 bg-rose-50' : 'text-slate-500 hover:text-rose-500 hover:bg-white/40'}`}>
+                      <Icon name="Heart" size={14} className={isLiked ? "fill-current" : ""} /> {post.likes} Curtidas
+                    </button>
+                  </div>
+
+                  <div className="p-4 bg-white/30 border-t border-white/20 space-y-3">
+                    {post.comments.map(c => (
+                      <div key={c.id} className="flex gap-2 text-xs">
+                        <div className="w-6 h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-[9px] shrink-0 uppercase">{c.author[0]}</div>
+                        <div className="flex-1 bg-white/60 rounded-xl p-2.5 border border-white/25 shadow-xs">
+                          <div className="flex items-center justify-between mb-0.5">
+                            <span className="font-bold text-slate-800 text-[10px]">{c.author}</span>
+                            <span className="text-[8px] text-slate-500">{new Date(c.timestamp).toLocaleDateString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
+                          </div>
+                          <p className="text-slate-700 leading-normal text-[10px]">{c.text}</p>
+                        </div>
+                      </div>
+                    ))}
+
+                    <div className="flex gap-2 pt-2">
+                      <input type="text" value={commentInputs[post.id] || ''} onChange={e => setCommentInputs(prev => ({ ...prev, [post.id]: e.target.value }))} onKeyDown={e => e.key === 'Enter' && handleSendComment(post.id)} placeholder="Escreva uma mensagem de apoio..." className="flex-1 text-xs px-3 py-2 glass-input rounded-xl focus:outline-none" />
+                      <button onClick={() => handleSendComment(post.id)} className="p-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl transition shadow"><Icon name="Send" size={12} /></button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    };
+
+    // --- STUDENT DASHBOARD VIEW ---
+    const StudentDashboard = ({ students, missions, onVerifyMission }) => {
+      const [selectedStudentId, setSelectedStudentId] = useState(students[0].id);
+      const [isEditingAvatar, setIsEditingAvatar] = useState(false);
+
+      const activeStudent = useMemo(() => students.find(s => s.id === selectedStudentId) || students[0], [students, selectedStudentId]);
+
+      const badgeInfo = useMemo(() => {
+        const pts = activeStudent.points;
+        if (pts >= 150) return { name: "🏅 Mestre Lendário", nextGoal: 250 };
+        if (pts >= 100) return { name: "🛡️ Campeão da Sala", nextGoal: 150 };
+        return { name: "🌱 Explorador Iniciante", nextGoal: 100 };
+      }, [activeStudent.points]);
+
+      const percentToNextLevel = Math.min(100, Math.round((activeStudent.points / badgeInfo.nextGoal) * 100));
+
+      const onSubmitMission = (missionId) => {
+        onVerifyMission(missionId, activeStudent.id, false, true); // submit for review (pending status)
+      };
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center glass-card border border-white/40 p-4 rounded-2xl gap-3">
+            <div>
+              <label className="block text-[10px] font-black text-slate-700 uppercase tracking-wider">Simulador de Aluno (Mude de Conta):</label>
+              <select value={selectedStudentId} onChange={e => { setSelectedStudentId(e.target.value); setIsEditingAvatar(false); }} className="mt-1 block w-full sm:w-64 text-xs p-2 rounded-xl glass-input font-bold text-slate-800 focus:outline-none">
+                {students.map(s => <option key={s.id} value={s.id} className="bg-white text-slate-800">👦 Aluno(a): {s.name}</option>)}
+              </select>
+            </div>
+            <div className="text-[11px] font-bold text-slate-600 flex items-center gap-1.5"><Icon name="Sparkles" className="text-amber-500 animate-pulse" /> Teste avatars e conclua missões!</div>
+          </div>
+
+          {isEditingAvatar ? (
+            <div className="space-y-4">
+              <button onClick={() => setIsEditingAvatar(false)} className="text-xs font-bold text-slate-600 hover:text-slate-800 flex items-center gap-1 bg-white/50 border border-white/30 py-1.5 px-3 rounded-lg hover:bg-white/80 transition">← Voltar para Área do Aluno</button>
+              <AvatarCreator initialConfig={activeStudent.avatarConfig} studentName={activeStudent.name} onSave={(newConfig) => {
+                activeStudent.avatarConfig = newConfig;
+                localStorage.setItem('escolar_gamified_students_v1', JSON.stringify(students));
+                setIsEditingAvatar(false);
+              }} onCancel={() => setIsEditingAvatar(false)} />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-5 space-y-6">
+                <div className="glass-card rounded-2xl p-6 border border-white/30 shadow-sm text-center relative overflow-hidden">
+                  <div className="absolute top-3 right-3">
+                    <button onClick={() => setIsEditingAvatar(true)} className="flex items-center gap-1 py-1.5 px-2.5 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-600 text-[10px] font-black rounded-lg transition"><Icon name="Settings" size={10} /> Customizar</button>
+                  </div>
+                  <div className="flex flex-col items-center">
+                    <div className="relative p-4 bg-white/30 border border-white/20 rounded-3xl mt-4"><MonsterAvatar config={activeStudent.avatarConfig} size={110} /></div>
+                    <h3 className="text-xl font-bold text-slate-800 mt-4">{activeStudent.name}</h3>
+                    <span className="mt-1 px-3 py-1 bg-amber-400 text-slate-800 text-xs font-black rounded-full shadow-sm">{badgeInfo.name}</span>
+                    <div className="w-full mt-6 space-y-1.5">
+                      <div className="flex justify-between text-[10px] font-bold text-slate-600"><span>Nível de Pontos</span><span>{activeStudent.points} / {badgeInfo.nextGoal} pts</span></div>
+                      <div className="w-full h-3 bg-white/35 rounded-full overflow-hidden border border-white/35">
+                        <div className="h-full bg-gradient-to-r from-amber-400 to-orange-400 rounded-full transition-all duration-500" style={{ width: `${percentToNextLevel}%` }} />
+                      </div>
+                      <p className="text-[9px] text-slate-500 font-bold">Faltam {badgeInfo.nextGoal - activeStudent.points} pontos para desbloquear a próxima insígnia!</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 mt-6 pt-6 border-t border-white/20">
+                    <div className="bg-white/40 p-3 rounded-xl border border-white/20">
+                      <p className="text-[10px] text-slate-500 font-bold">Total Conquistado</p>
+                      <p className="text-lg font-black text-slate-800 mt-0.5">{activeStudent.points} <span className="text-xs">pts</span></p>
+                    </div>
+                    <div className="bg-white/40 p-3 rounded-xl border border-white/20">
+                      <p className="text-[10px] text-slate-500 font-bold">Reconhecimentos</p>
+                      <p className="text-lg font-black text-slate-800 mt-0.5">{activeStudent.pointsHistory.length} <span className="text-xs">vezes</span></p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="glass-card rounded-2xl p-5 border border-white/30 shadow-sm">
+                  <h4 className="font-bold text-slate-800 text-sm mb-3 flex items-center gap-1.5"><Icon name="Award" className="text-amber-500" /> Como ganhar mais pontos?</h4>
+                  <ul className="space-y-2 text-xs text-slate-600">
+                    <li className="flex items-start gap-2"><span className="text-emerald-600 font-bold">✓</span><span>Participe das aulas e faça perguntas inteligentes (+10 pts)</span></li>
+                    <li className="flex items-start gap-2"><span className="text-emerald-600 font-bold">✓</span><span>Ajude seus colegas e faça trabalho em equipe (+15 pts)</span></li>
+                    <li className="flex items-start gap-2"><span className="text-indigo-600 font-bold">★</span><span>Complete as <strong>Missões e Desafios</strong> na barra lateral!</span></li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 space-y-6">
+                <div className="glass-card rounded-2xl p-5 border border-white/30 shadow-sm">
+                  <h3 className="font-bold text-slate-800 text-base mb-4 flex items-center gap-2"><Icon name="Flame" className="text-orange-500 animate-pulse" /> Suas Missões e Desafios</h3>
+                  <div className="space-y-3">
+                    {missions.map(m => {
+                      const status = m.studentStatus?.[activeStudent.id] || (m.targetAudience === 'class' ? 'active' : 'inactive');
+                      return (
+                        <div key={m.id} className={`p-4 rounded-xl border transition ${status === 'completed' ? 'bg-emerald-50/40 border-emerald-300' : status === 'pending' ? 'bg-amber-50/40 border-amber-300' : 'bg-white/20 border-white/25 hover:bg-white/30'}`}>
+                          <div className="flex justify-between items-start gap-4">
+                            <div>
+                              <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-200/60 text-slate-600">{m.category === 'home' ? 'Em Família' : m.category === 'behavior' ? 'Comportamento' : 'Criatividade'}</span>
+                              <h4 className="font-bold text-xs text-slate-800 mt-1">{m.title}</h4>
+                              <p className="text-[10px] text-slate-500 mt-0.5">{m.description}</p>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <span className="text-[10px] font-black text-indigo-700 bg-indigo-100/60 px-2 py-0.5 rounded-md">+{m.pointsReward} pts</span>
+                              <div className="mt-2">
+                                {status === 'completed' && <span className="text-[10px] font-black text-emerald-600">✓ Concluída!</span>}
+                                {status === 'pending' && <span className="text-[10px] font-black text-amber-600">⌛ Em Revisão</span>}
+                                {status === 'active' && <button onClick={() => onSubmitMission(m.id)} className="py-1 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[9px] rounded-lg transition shadow">Fazer Missão</button>}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="glass-card rounded-2xl p-5 border border-white/30 shadow-sm">
+                  <h3 className="font-bold text-slate-800 text-xs mb-4">📜 Seu Histórico Recente de Pontos</h3>
+                  <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                    {activeStudent.pointsHistory.length > 0 ? (
+                      activeStudent.pointsHistory.map(item => (
+                        <div key={item.id} className="flex items-center justify-between p-2.5 rounded-xl bg-white/40 border border-white/20">
+                          <div className="flex items-center gap-2">
+                            <span className={`text-[10px] px-2 py-0.5 rounded-full font-black ${item.points > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>{item.points > 0 ? `+${item.points}` : item.points}</span>
+                            <div className="min-w-0">
+                              <p className="font-bold text-xs text-slate-800 truncate">{item.category}</p>
+                              {item.note && <p className="text-[9px] text-slate-500 italic mt-0.5">"{item.note}"</p>}
+                            </div>
+                          </div>
+                          <span className="text-[9px] text-slate-500">{new Date(item.timestamp).toLocaleDateString('pt-BR')}</span>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-center text-slate-500 text-xs py-8">Nenhum ponto registrado ainda.</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // --- PARENT DASHBOARD VIEW ---
+    const ParentDashboard = ({ students, missions, messages, onVerifyMission, onSendMessage }) => {
+      const [selectedParentEmail, setSelectedParentEmail] = useState(students[0].parentEmail);
+      const [msgInput, setMsgInput] = useState('');
+
+      const activeStudent = useMemo(() => students.find(s => s.parentEmail === selectedParentEmail) || students[0], [students, selectedParentEmail]);
+
+      const homeMissions = useMemo(() => missions.filter(m => m.category === 'home'), [missions]);
+
+      const threadMessages = useMemo(() => {
+        return messages.filter(m => m.studentId === activeStudent.id).sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+      }, [messages, activeStudent]);
+
+      const handleSendMessageSubmit = () => {
+        if (!msgInput.trim()) return;
+        onSendMessage(activeStudent.id, msgInput.trim(), 'parent');
+        setMsgInput('');
+      };
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center glass-card border border-white/40 p-4 rounded-2xl gap-3">
+            <div>
+              <label className="block text-[10px] font-black text-slate-700 uppercase tracking-wider">Simulador de Responsável (Mude de Família):</label>
+              <select value={selectedParentEmail} onChange={e => setSelectedParentEmail(e.target.value)} className="mt-1 block w-full sm:w-64 text-xs p-2 rounded-xl glass-input font-bold text-slate-800 focus:outline-none">
+                {students.map(s => <option key={s.id} value={s.parentEmail} className="bg-white text-slate-800">🏡 Responsável: {s.parentName} ({s.name})</option>)}
+              </select>
+            </div>
+            <div className="text-[11px] font-bold text-slate-600 flex items-center gap-1"><Icon name="Users" className="text-rose-500" /> Acompanhe o progresso de seu filho!</div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-7 space-y-6">
+              <div className="glass-card rounded-2xl p-5 border border-white/30 shadow-sm flex flex-col sm:flex-row items-center gap-5">
+                <div className="p-3 bg-white/30 border border-white/20 rounded-2xl shrink-0"><MonsterAvatar config={activeStudent.avatarConfig} size={80} /></div>
+                <div className="flex-1 text-center sm:text-left">
+                  <h3 className="text-lg font-bold text-slate-800">{activeStudent.name}</h3>
+                  <p className="text-xs text-slate-500">Escola Sol Crescente • 2º Ano Fundamental</p>
+                  <div className="mt-3 flex justify-center sm:justify-start gap-4">
+                    <div className="bg-white/40 border border-white/20 px-3 py-1.5 rounded-xl">
+                      <p className="text-[9px] font-bold text-slate-500 uppercase">Pontos Totais</p>
+                      <p className="text-base font-black text-emerald-600 mt-0.5">{activeStudent.points} <span className="text-xs">pts</span></p>
+                    </div>
+                    <div className="bg-white/40 border border-white/20 px-3 py-1.5 rounded-xl">
+                      <p className="text-[9px] font-bold text-slate-500 uppercase">Estrelas</p>
+                      <p className="text-base font-black text-amber-500 mt-0.5">🌟 {Math.floor(activeStudent.points / 30) + 1}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="glass-card rounded-2xl p-5 border border-white/30 shadow-sm">
+                <h4 className="font-bold text-slate-800 text-sm mb-3 flex items-center gap-1.5"><Icon name="Activity" className="text-rose-500 animate-pulse" /> Histórico de Flutuação de Pontos</h4>
+                <PointsFluctuationChart student={activeStudent} />
+              </div>
+
+              <div className="glass-card rounded-2xl p-5 border border-white/30 shadow-sm">
+                <h4 className="font-bold text-slate-800 text-sm mb-2 flex items-center gap-1.5"><Icon name="CheckCircle2" className="text-rose-500" /> 🏡 Desafios Concluídos em Família</h4>
+                <p className="text-[10px] text-slate-500 mb-4">Ajude seu filho em casa! Clique em "Cumprido!" para enviar para professora validar.</p>
+                <div className="space-y-2">
+                  {homeMissions.map(m => {
+                    const status = m.studentStatus?.[activeStudent.id] || 'active';
+                    return (
+                      <div key={m.id} className="p-3 bg-white/40 border border-white/20 rounded-xl flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-bold text-xs text-slate-800">{m.title}</p>
+                          <p className="text-[10px] text-slate-500 mt-0.5">{m.description}</p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <span className="text-[9px] font-black text-rose-700 bg-rose-100/60 px-2 py-0.5 rounded-lg">+{m.pointsReward} pts</span>
+                          <div className="mt-2">
+                            {status === 'completed' && <span className="text-[10px] font-black text-emerald-600">✓ Concluido</span>}
+                            {status === 'pending' && <span className="text-[10px] font-black text-amber-600">⌛ Aguardando</span>}
+                            {status === 'active' && <button onClick={() => onVerifyMission(m.id, activeStudent.id, false, true)} className="text-[9px] font-black text-white bg-rose-500 hover:bg-rose-600 px-2.5 py-1 rounded-lg transition shadow">Cumprido!</button>}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5">
+              <div className="glass-card rounded-2xl p-5 border border-white/30 shadow-sm flex flex-col h-[500px]">
+                <div className="flex items-center gap-2.5 pb-4 border-b border-white/20">
+                  <div className="w-9 h-9 bg-rose-100 rounded-full flex items-center justify-center text-sm font-bold shrink-0">👩‍🏫</div>
+                  <div>
+                    <h4 className="font-bold text-slate-800 text-xs">Profª. Fernanda Rosário</h4>
+                    <p className="text-[9px] text-slate-500">Chat Direto • Escola Sol Crescente</p>
+                  </div>
+                </div>
+
+                <div className="flex-1 overflow-y-auto py-4 space-y-3 pr-1">
+                  {threadMessages.map(m => (
+                    <div key={m.id} className={`flex ${m.senderId === 'parent' ? 'justify-end' : 'justify-start'}`}>
+                      <div className={`p-3 rounded-2xl max-w-[80%] leading-relaxed ${m.senderId === 'parent' ? 'bg-rose-500 text-white rounded-tr-none shadow' : 'bg-white/60 text-slate-800 border border-white/25 rounded-tl-none'}`}>
+                        <p className="text-[8px] font-bold opacity-75 mb-0.5">{m.senderName}</p>
+                        <p className="text-[11px]">{m.text}</p>
+                      </div>
+                    </div>
+                  ))}
+                  {threadMessages.length === 0 && <p className="text-center text-slate-400 py-16 text-xs italic">Nenhuma mensagem privada registrada.</p>}
+                </div>
+
+                <div className="flex gap-2 border-t border-white/20 pt-3">
+                  <input type="text" value={msgInput} onChange={e => setMsgInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSendMessageSubmit()} placeholder="Escreva sua mensagem privada..." className="flex-1 text-xs px-3 py-2.5 glass-input rounded-xl focus:outline-none" />
+                  <button onClick={handleSendMessageSubmit} className="p-2.5 bg-rose-500 hover:bg-rose-600 text-white rounded-xl transition shadow"><Icon name="Send" size={14} /></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // --- TEACHER DASHBOARD VIEW ---
+    const TeacherDashboard = ({ students, categories, missions, messages, onAwardPoints, onAddMission, onVerifyMission, onSendMessage }) => {
+      const [selectedStudentId, setSelectedStudentId] = useState('class');
+      const [pointNote, setPointNote] = useState('');
+      const [missionTitle, setMissionTitle] = useState('');
+      const [missionDesc, setMissionDesc] = useState('');
+      const [missionPoints, setMissionPoints] = useState(30);
+      const [missionCategory, setMissionCategory] = useState('academic');
+      const [activeMessageStudentId, setActiveMessageStudentId] = useState(students[0].id);
+      const [msgInput, setMsgInput] = useState('');
+
+      const activeMessageStudent = useMemo(() => students.find(s => s.id === activeMessageStudentId) || students[0], [students, activeMessageStudentId]);
+
+      const threadMessages = useMemo(() => {
+        return messages.filter(m => m.studentId === activeMessageStudent.id).sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+      }, [messages, activeMessageStudent]);
+
+      const handleSendMessageSubmit = () => {
+        if (!msgInput.trim()) return;
+        onSendMessage(activeMessageStudent.id, msgInput.trim(), 'teacher');
+        setMsgInput('');
+      };
+
+      const handleCreateMission = (e) => {
+        e.preventDefault();
+        if (!missionTitle.trim() || !missionDesc.trim()) return;
+        onAddMission(missionTitle.trim(), missionDesc.trim(), missionPoints, missionCategory);
+        setMissionTitle('');
+        setMissionDesc('');
+        setMissionPoints(30);
+      };
+
+      const handleAward = (catId) => {
+        onAwardPoints(selectedStudentId, catId, pointNote.trim() || undefined);
+        setPointNote('');
+      };
+
+      const pendingApprovals = useMemo(() => {
+        const list = [];
+        missions.forEach(m => {
+          if (m.studentStatus) {
+            Object.keys(m.studentStatus).forEach(sId => {
+              if (m.studentStatus[sId] === 'pending') {
+                const s = students.find(x => x.id === sId);
+                if (s) list.push({ student: s, mission: m });
+              }
+            });
+          }
+        });
+        return list;
+      }, [missions, students]);
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center glass-card border border-white/40 p-4 rounded-2xl gap-3">
+            <div>
+              <h2 className="text-xl font-bold text-slate-800 heading-font">👩‍🏫 Painel da Professora Fernanda</h2>
+              <p className="text-xs text-slate-600 mt-0.5">Gerencie comportamentos, avalie envios e responda aos responsáveis em tempo real.</p>
+            </div>
+            <button onClick={() => setSelectedStudentId('class')} className="flex items-center gap-1.5 py-2 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition shadow-md"><Icon name="Award" size={14} /> Premiar Toda a Turma</button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-8 space-y-6">
+              <div className="glass-card rounded-2xl p-5 border border-white/30">
+                <h3 className="font-bold text-slate-800 text-sm mb-4 flex items-center gap-2"><Icon name="Sparkles" className="text-amber-500 animate-pulse" /> Atribuir Pontos e Feedback</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-500 uppercase">Selecione o Aluno(a):</label>
+                    <select value={selectedStudentId} onChange={e => setSelectedStudentId(e.target.value)} className="mt-1 block w-full text-xs p-2.5 rounded-xl glass-input font-bold">
+                      <option value="class">🌍 Toda a Turma</option>
+                      {students.map(s => <option key={s.id} value={s.id}>👦 {s.name} ({s.points} pts)</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-500 uppercase">Nota Opcional de Feedback:</label>
+                    <input type="text" value={pointNote} onChange={e => setPointNote(e.target.value)} placeholder="Ex: Excelente participação na aula..." className="mt-1 block w-full text-xs p-2.5 rounded-xl glass-input" />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {categories.map(cat => (
+                    <button key={cat.id} onClick={() => handleAward(cat.id)} className={`p-2.5 rounded-xl border text-left flex flex-col justify-between transition ${cat.type === 'positive' ? 'border-emerald-100 hover:bg-emerald-50/50' : 'border-rose-100 hover:bg-rose-50/50'}`}>
+                      <span className="font-bold text-[10px] text-slate-700 line-clamp-1">{cat.name}</span>
+                      <span className={`text-[10px] font-black mt-1 ${cat.points > 0 ? 'text-emerald-600' : 'text-rose-500'}`}>{cat.points > 0 ? `+${cat.points}` : cat.points} pts</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="glass-card rounded-2xl p-5 border border-white/30">
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2"><Icon name="CheckCircle2" className="text-indigo-500" /> Missões & Desafios Ativos</h3>
+                </div>
+
+                <form onSubmit={handleCreateMission} className="mb-4 p-4 rounded-xl bg-white/40 border border-white/30 space-y-3">
+                  <p className="text-[10px] font-black text-slate-700 uppercase">Criar Nova Missão</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input type="text" value={missionTitle} onChange={e => setMissionTitle(e.target.value)} placeholder="Título (ex: Super Leitor)" className="text-xs p-2.5 glass-input rounded-lg" required />
+                    <select value={missionCategory} onChange={e => setMissionCategory(e.target.value)} className="text-xs p-2.5 glass-input rounded-lg">
+                      <option value="academic">📘 Acadêmico</option>
+                      <option value="behavior">💚 Comportamento</option>
+                      <option value="home">🏡 Desafio Família</option>
+                      <option value="creative">🎨 Criatividade</option>
+                    </select>
+                    <input type="number" value={missionPoints} onChange={e => setMissionPoints(Number(e.target.value))} placeholder="Pontos" className="text-xs p-2.5 glass-input rounded-lg" required />
+                  </div>
+                  <textarea value={missionDesc} onChange={e => setMissionDesc(e.target.value)} placeholder="Instruções claras do desafio para os alunos..." className="text-xs p-2.5 glass-input rounded-lg w-full" rows={2} required />
+                  <div className="flex justify-end"><button type="submit" className="py-1.5 px-4 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-lg transition shadow">Salvar Missão</button></div>
+                </form>
+
+                <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                  {missions.map(m => (
+                    <div key={m.id} className="p-3 rounded-xl border border-white/20 bg-white/20 flex justify-between items-center">
+                      <div>
+                        <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-200/60 text-slate-600">{m.category}</span>
+                        <h4 className="font-bold text-xs text-slate-800 mt-1">{m.title}</h4>
+                        <p className="text-[9px] text-slate-500">{m.description}</p>
+                      </div>
+                      <span className="text-xs font-black text-indigo-700 bg-indigo-100/60 px-2.5 py-1 rounded-lg">+{m.pointsReward} pts</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-4 space-y-6">
+              <div className="glass-card rounded-2xl p-5 border border-white/30">
+                <h3 className="font-bold text-slate-800 text-xs mb-3 flex items-center gap-1.5"><Icon name="UserCheck" className="text-amber-500" /> Verificar Missões ({pendingApprovals.length})</h3>
+                <div className="space-y-3 max-h-56 overflow-y-auto pr-1">
+                  {pendingApprovals.map(({ student, mission }) => (
+                    <div key={`${mission.id}-${student.id}`} className="p-3 bg-amber-50/40 border border-amber-300/30 rounded-xl space-y-2">
+                      <div className="flex items-center gap-2">
+                        <MonsterAvatar config={student.avatarConfig} size={30} />
+                        <div>
+                          <p className="font-bold text-slate-800 text-xs">{student.name}</p>
+                          <p className="text-[9px] text-slate-500">Aguardando validação</p>
+                        </div>
+                      </div>
+                      <div className="bg-white/60 p-2 rounded border border-white/25">
+                        <p className="font-semibold text-slate-800 text-[10px]">{mission.title}</p>
+                        <p className="text-[9px] text-slate-500 mt-0.5 line-clamp-2">{mission.description}</p>
+                      </div>
+                      <div className="flex gap-1.5 pt-1">
+                        <button onClick={() => onVerifyMission(mission.id, student.id, true)} className="flex-1 py-1 px-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-[10px] rounded-lg transition shadow flex items-center justify-center gap-1"><Icon name="Check" size={10} /> Aprovar</button>
+                        <button onClick={() => onVerifyMission(mission.id, student.id, false)} className="py-1 px-2.5 bg-white/50 hover:bg-rose-100 text-slate-600 hover:text-rose-600 font-bold text-[10px] rounded-lg transition">Recusar</button>
+                      </div>
+                    </div>
+                  ))}
+                  {pendingApprovals.length === 0 && <p className="text-center text-slate-500 text-xs py-8">Nenhuma revisão pendente.</p>}
+                </div>
+              </div>
+
+              <div className="glass-card rounded-2xl p-5 border border-white/30 flex flex-col h-[340px]">
+                <h3 className="font-bold text-slate-800 text-xs mb-3 flex items-center gap-1.5"><Icon name="MessageSquare" className="text-indigo-500" /> Canal com os Responsáveis</h3>
+                <select value={activeMessageStudentId} onChange={e => setActiveMessageStudentId(e.target.value)} className="text-xs p-2.5 rounded-xl glass-input font-bold mb-3">
+                  {students.map(s => <option key={s.id} value={s.id}>🏡 Família: {s.parentName} ({s.name})</option>)}
+                </select>
+
+                <div className="flex-1 overflow-y-auto py-2 space-y-2 pr-1 border-t border-white/20 my-2">
+                  {threadMessages.map(m => (
+                    <div key={m.id} className={`flex ${m.senderId === 'teacher' ? 'justify-end' : 'justify-start'}`}>
+                      <div className={`p-2.5 rounded-xl max-w-[85%] leading-relaxed ${m.senderId === 'teacher' ? 'bg-indigo-500 text-white rounded-tr-none' : 'bg-white/60 text-slate-800 border border-white/20 rounded-tl-none'}`}>
+                        <p className="text-[8px] font-bold opacity-75">{m.senderName}</p>
+                        <p className="text-[10px] mt-0.5">{m.text}</p>
+                      </div>
+                    </div>
+                  ))}
+                  {threadMessages.length === 0 && <p className="text-center text-slate-400 py-10 text-[10px] italic">Nenhuma mensagem registrada.</p>}
+                </div>
+
+                <div className="flex gap-2 border-t border-white/20 pt-2 shrink-0">
+                  <input type="text" value={msgInput} onChange={e => setMsgInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSendMessageSubmit()} placeholder="Escreva para a família..." className="flex-1 text-xs px-2.5 py-2 glass-input rounded-xl focus:outline-none" />
+                  <button onClick={handleSendMessageSubmit} className="p-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl transition shadow"><Icon name="Send" size={12} /></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // --- PERFORMANCE REPORTS VIEW ---
+    const PerformanceReports = ({ students }) => {
+      return (
+        <div className="space-y-6">
+          <div className="glass-card rounded-2xl p-5 border border-white/30">
+            <h3 className="font-bold text-slate-800 heading-font text-base flex items-center gap-2"><Icon name="BarChart2" className="text-indigo-500 animate-pulse" /> Relatório de Desempenho Escolar</h3>
+            <p className="text-xs text-slate-500 mt-0.5">Visão analítica coletiva sobre o comportamento, participação e pontos dos alunos da sala.</p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="glass-card rounded-2xl p-5 border border-white/30">
+              <h4 className="font-bold text-slate-800 text-sm mb-3 flex items-center gap-1.5"><Icon name="Activity" className="text-indigo-600" /> Pontuação Coletiva por Aluno</h4>
+              <CollectiveProgressChart students={students} />
+            </div>
+
+            <div className="glass-card rounded-2xl p-5 border border-white/30">
+              <h4 className="font-bold text-slate-800 text-sm mb-3 flex items-center gap-1.5"><Icon name="Award" className="text-emerald-600" /> Distribuição por Categoria</h4>
+              <CategoryPieChart students={students} />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="glass-card rounded-2xl p-5 border border-white/30">
+              <h4 className="font-bold text-slate-800 text-sm mb-3 flex items-center gap-1.5"><Icon name="ShieldCheck" className="text-indigo-600" /> Feedback Geral Positivo vs Oportunidades</h4>
+              <RatioChart students={students} />
+            </div>
+
+            <div className="glass-card rounded-2xl p-5 border border-white/30 shadow-sm">
+              <h3 className="font-bold text-slate-800 text-sm mb-3">🏆 Mural de Honra de Comportamento</h3>
+              <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                {students
+                  .flatMap(s => s.pointsHistory.map(h => ({ ...h, studentName: s.name, studentAvatar: s.avatarConfig })))
+                  .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+                  .slice(0, 5)
+                  .map(item => (
+                    <div key={item.id} className="flex items-center justify-between p-2.5 rounded-xl bg-white/40 border border-white/20">
+                      <div className="flex items-center gap-2">
+                        <span className={`text-[9px] px-2 py-0.5 rounded-full font-black ${item.points > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>{item.points > 0 ? `+${item.points}` : item.points}</span>
+                        <div>
+                          <p className="font-bold text-xs text-slate-800">{item.studentName} ganhou por <span className="text-indigo-600 font-extrabold">{item.category}</span></p>
+                          {item.note && <p className="text-[9px] text-slate-500 italic">"{item.note}"</p>}
+                        </div>
+                      </div>
+                      <span className="text-[9px] text-slate-500 font-bold">{new Date(item.timestamp).toLocaleDateString('pt-BR')}</span>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // --- MAIN APPLICATION COMPONENT ---
+    function App() {
+      const [students, setStudents] = useState([]);
+      const [categories] = useState(INITIAL_CATEGORIES);
+      const [missions, setMissions] = useState([]);
+      const [feed, setFeed] = useState([]);
+      const [messages, setMessages] = useState([]);
+      const [activeTab, setActiveTab] = useState('feed');
+      const [currentRole, setCurrentRole] = useState('teacher');
+      const [toast, setToast] = useState(null);
+
+      // --- LOCAL PERSISTENCE ---
+      useEffect(() => {
+        const storedStudents = localStorage.getItem('escolar_gamified_students_v1');
+        const storedMissions = localStorage.getItem('escolar_gamified_missions_v1');
+        const storedFeed = localStorage.getItem('escolar_gamified_feed_v1');
+        const storedMessages = localStorage.getItem('escolar_gamified_messages_v1');
+
+        setStudents(storedStudents ? JSON.parse(storedStudents) : INITIAL_STUDENTS);
+        setMissions(storedMissions ? JSON.parse(storedMissions) : INITIAL_MISSIONS);
+        setFeed(storedFeed ? JSON.parse(storedFeed) : INITIAL_FEED);
+        setMessages(storedMessages ? JSON.parse(storedMessages) : INITIAL_MESSAGES);
+      }, []);
+
+      const saveState = (updatedStudents, updatedMissions, updatedFeed, updatedMessages) => {
+        localStorage.setItem('escolar_gamified_students_v1', JSON.stringify(updatedStudents));
+        localStorage.setItem('escolar_gamified_missions_v1', JSON.stringify(updatedMissions));
+        localStorage.setItem('escolar_gamified_feed_v1', JSON.stringify(updatedFeed));
+        localStorage.setItem('escolar_gamified_messages_v1', JSON.stringify(updatedMessages));
+      };
+
+      const triggerToast = (text) => {
+        setToast(text);
+        setTimeout(() => setToast(null), 3000);
+      };
+
+      // --- CORE OPERATIONS ---
+      const handleAwardPoints = (studentId, categoryId, note) => {
+        const category = categories.find(c => c.id === categoryId);
+        if (!category) return;
+
+        let updatedStudents = [...students];
+        const timestamp = new Date().toISOString();
+
+        if (studentId === 'class') {
+          updatedStudents = students.map(s => {
+            const historyItem = { id: `ph_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`, category: category.name, points: category.points, timestamp, note: note || 'Conquista coletiva da turma!', rewardedBy: 'Profª. Fernanda' };
+            return { ...s, points: Math.max(0, s.points + category.points), pointsHistory: [historyItem, ...s.pointsHistory] };
+          });
+          triggerToast(`🎉 Atribuídos ${category.points} pontos para toda a turma por "${category.name}"!`);
+        } else {
+          updatedStudents = students.map(s => {
+            if (s.id === studentId) {
+              const historyItem = { id: `ph_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`, category: category.name, points: category.points, timestamp, note, rewardedBy: 'Profª. Fernanda' };
+              triggerToast(`⭐ ${s.name} ganhou ${category.points} pontos por "${category.name}"!`);
+              return { ...s, points: Math.max(0, s.points + category.points), pointsHistory: [historyItem, ...s.pointsHistory] };
+            }
+            return s;
+          });
+        }
+
+        setStudents(updatedStudents);
+        saveState(updatedStudents, missions, feed, messages);
+      };
+
+      const handleAddMission = (title, description, points, category) => {
+        const newMission = {
+          id: `m_${Date.now()}`,
+          title,
+          description,
+          pointsReward: points,
+          category,
+          targetAudience: category === 'home' ? 'individual' : 'class',
+          status: 'active',
+          studentStatus: {}
+        };
+        students.forEach(s => { newMission.studentStatus[s.id] = 'active'; });
+
+        const updatedMissions = [newMission, ...missions];
+        setMissions(updatedMissions);
+        saveState(students, updatedMissions, feed, messages);
+        triggerToast(`🚀 Desafio "${title}" criado com sucesso!`);
+      };
+
+      const handleVerifyMission = (missionId, studentId, approve, isSubmitting = false) => {
+        const updatedMissions = missions.map(m => {
+          if (m.id === missionId) {
+            const currentStatus = m.studentStatus || {};
+            currentStatus[studentId] = isSubmitting ? 'pending' : (approve ? 'completed' : 'active');
+            return { ...m, studentStatus: currentStatus };
+          }
+          return m;
+        });
+
+        let updatedStudents = [...students];
+        if (approve && !isSubmitting) {
+          const mission = missions.find(x => x.id === missionId);
+          if (mission) {
+            updatedStudents = students.map(s => {
+              if (s.id === studentId) {
+                const historyItem = { id: `ph_${Date.now()}`, category: `Missão: ${mission.title}`, points: mission.pointsReward, timestamp: new Date().toISOString(), rewardedBy: 'Profª. Fernanda' };
+                return { ...s, points: s.points + mission.pointsReward, pointsHistory: [historyItem, ...s.pointsHistory] };
+              }
+              return s;
+            });
+            triggerToast(`✅ Missão aprovada! Recompensa creditada.`);
+          }
+        } else if (isSubmitting) {
+          triggerToast(`⌛ Desafio enviado para revisão da professora!`);
+        } else {
+          triggerToast(`❌ Missão recusada pela professora.`);
+        }
+
+        setMissions(updatedMissions);
+        setStudents(updatedStudents);
+        saveState(updatedStudents, updatedMissions, feed, messages);
+      };
+
+      const handleSendMessage = (studentId, text, senderRole) => {
+        const senderName = senderRole === 'parent' ? (students.find(s => s.id === studentId)?.parentName || 'Responsável') : 'Profª. Fernanda';
+        const newMsg = { id: `msg_${Date.now()}`, senderId: senderRole, senderName, studentId, text, timestamp: new Date().toISOString() };
+
+        const updatedMessages = [...messages, newMsg];
+        setMessages(updatedMessages);
+        saveState(students, missions, feed, updatedMessages);
+        triggerToast(`✉️ Mensagem privada enviada com sucesso!`);
+      };
+
+      const handleAddPost = (content, imageUrl) => {
+        const newPost = { id: `f_${Date.now()}`, author: 'Profª. Fernanda Rosário', authorRole: 'teacher', content, imageUrl, likes: 0, likedBy: [], comments: [], timestamp: new Date().toISOString() };
+        const updatedFeed = [newPost, ...feed];
+        setFeed(updatedFeed);
+        saveState(students, missions, updatedFeed, messages);
+        triggerToast(`📢 Nova mensagem adicionada ao mural!`);
+      };
+
+      const handleLikePost = (postId) => {
+        const updatedFeed = feed.map(post => {
+          if (post.id === postId) {
+            const likedBy = post.likedBy || [];
+            const index = likedBy.indexOf(currentRole);
+            if (index > -1) {
+              likedBy.splice(index, 1);
+              return { ...post, likes: post.likes - 1, likedBy };
+            } else {
+              likedBy.push(currentRole);
+              return { ...post, likes: post.likes + 1, likedBy };
+            }
+          }
+          return post;
+        });
+        setFeed(updatedFeed);
+        saveState(students, missions, updatedFeed, messages);
+      };
+
+      const handleAddComment = (postId, text) => {
+        const author = currentRole === 'teacher' ? 'Profª. Fernanda' : (students[0]?.parentName || 'Responsável');
+        const updatedFeed = feed.map(post => {
+          if (post.id === postId) {
+            const comments = post.comments || [];
+            comments.push({ id: `fc_${Date.now()}`, author, text, timestamp: new Date().toISOString() });
+            return { ...post, comments };
+          }
+          return post;
+        });
+        setFeed(updatedFeed);
+        saveState(students, missions, updatedFeed, messages);
+      };
+
+      return (
+        <div className="min-h-screen flex flex-col font-sans select-none pb-12 antialiased">
+          <header className="glass-header sticky top-0 z-40 shrink-0 shadow-sm">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <span className="p-2.5 bg-indigo-500 rounded-2xl text-white shadow"><Icon name="GraduationCap" size={22} /></span>
+                <div>
+                  <h1 className="text-base sm:text-lg font-black heading-font text-indigo-950 flex items-center gap-1.5 leading-none">Colégio Sol Crescente</h1>
+                  <p className="text-[9px] sm:text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-1">Plataforma de Engajamento Gamificada</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <select value={currentRole} onChange={e => { setCurrentRole(e.target.value); if (e.target.value === 'student' && activeTab === 'teacher') setActiveTab('student'); }} className="text-[10px] font-black p-1.5 px-2 rounded-xl glass-input border border-white/45">
+                  <option value="teacher">👩‍🏫 Profª. Fernanda</option>
+                  <option value="student">👦 Alunos (Visualizador)</option>
+                  <option value="parent">🏡 Responsáveis (Visualizador)</option>
+                </select>
+              </div>
+            </div>
+          </header>
+
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div className="flex gap-1.5 border-b border-white/20 pb-3 mb-6 overflow-x-auto">
+              <button onClick={() => setActiveTab('feed')} className={`px-4 py-2 rounded-xl text-xs font-black transition flex items-center gap-1.5 ${activeTab === 'feed' ? 'bg-indigo-600 text-white shadow' : 'bg-white/40 text-slate-700 hover:bg-white/60'}`}><Icon name="Megaphone" size={12} /> Mural Escolar</button>
+              <button onClick={() => setActiveTab('student')} className={`px-4 py-2 rounded-xl text-xs font-black transition flex items-center gap-1.5 ${activeTab === 'student' ? 'bg-indigo-600 text-white shadow' : 'bg-white/40 text-slate-700 hover:bg-white/60'}`}><Icon name="Smile" size={12} /> Área do Aluno</button>
+              <button onClick={() => setActiveTab('parent')} className={`px-4 py-2 rounded-xl text-xs font-black transition flex items-center gap-1.5 ${activeTab === 'parent' ? 'bg-indigo-600 text-white shadow' : 'bg-white/40 text-slate-700 hover:bg-white/60'}`}><Icon name="Users" size={12} /> Área do Responsável</button>
+              {currentRole === 'teacher' && <button onClick={() => setActiveTab('teacher')} className={`px-4 py-2 rounded-xl text-xs font-black transition flex items-center gap-1.5 ${activeTab === 'teacher' ? 'bg-indigo-600 text-white shadow' : 'bg-white/40 text-slate-700 hover:bg-white/60'}`}><Icon name="GraduationCap" size={12} /> Painel do Professor</button>}
+              <button onClick={() => setActiveTab('reports')} className={`px-4 py-2 rounded-xl text-xs font-black transition flex items-center gap-1.5 ${activeTab === 'reports' ? 'bg-indigo-600 text-white shadow' : 'bg-white/40 text-slate-700 hover:bg-white/60'}`}><Icon name="BarChart2" size={12} /> Relatórios</button>
+            </div>
+
+            {activeTab === 'feed' && <CommunityFeed currentRole={currentRole} feed={feed} onAddPost={handleAddPost} onLikePost={handleLikePost} onAddComment={handleAddComment} />}
+            {activeTab === 'student' && <StudentDashboard students={students} missions={missions} onVerifyMission={handleVerifyMission} />}
+            {activeTab === 'parent' && <ParentDashboard students={students} missions={missions} messages={messages} onVerifyMission={handleVerifyMission} onSendMessage={handleSendMessage} />}
+            {activeTab === 'teacher' && currentRole === 'teacher' && <TeacherDashboard students={students} categories={categories} missions={missions} messages={messages} onAwardPoints={handleAwardPoints} onAddMission={handleAddMission} onVerifyMission={handleVerifyMission} onSendMessage={handleSendMessage} />}
+            {activeTab === 'reports' && <PerformanceReports students={students} />}
+          </main>
+
+          {toast && (
+            <div className="fixed bottom-6 right-6 z-50 p-4 bg-slate-900 text-white font-bold text-xs rounded-2xl shadow-xl flex items-center gap-2 border border-slate-700 transition transform animate-bounce">
+              <Icon name="Sparkles" className="text-amber-400" />
+              <span>{toast}</span>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // --- RENDER APP ---
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
